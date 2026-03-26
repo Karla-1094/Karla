@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Generador de Fact Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Core palette — deeper, richer versions of teal / indigo / purple */
+  --teal:        #0fa882;
+  --teal-dim:    #0d8a6a;
+  --teal-bg:     #0d2e28;
+  --indigo:      #4a6fc4;
+  --indigo-dim:  #3a56a0;
+  --purple:      #8b4dbf;
+  --purple-dim:  #6f3a9a;
+  --purple-bg:   #1e1228;
+  --coral:       #d95568;
+  --coral-dim:   #b83d52;
+
+  /* Surfaces — dark slate, not black */
+  --bg:          #1a1f2e;   /* deep navy-charcoal page bg */
+  --surface:     #212738;   /* card base */
+  --card:        #262d40;   /* raised card */
+  --card-hi:     #2c3550;   /* hover / highlight */
+  --border:      #333d58;
+  --border2:     #3e4a68;
+  --border-hi:   #4a5880;
+
+  /* Text */
+  --text:        #e8ecf4;
+  --text-sec:    #b0b8d0;
+  --muted:       #7a87a8;
+  --soft:        #55627e;
+
+  /* Accent shortcuts */
+  --accent:      var(--indigo);
+  --accent-bg:   #1c2540;
+
+  --shadow-sm:   0 2px 8px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.25);
+  --shadow-md:   0 6px 24px rgba(0,0,0,0.4),  0 2px 8px rgba(0,0,0,0.3);
+  --shadow-lg:   0 12px 40px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Subtle noise / grain texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Deep color blobs */
+.blob {
+  position: fixed; border-radius: 50%;
+  filter: blur(110px); pointer-events: none; z-index: 0;
+}
+.blob1 { width:600px; height:600px; background:rgba(74,111,196,0.18);  top:-180px;  left:-150px; }
+.blob2 { width:480px; height:480px; background:rgba(15,168,130,0.14);  bottom:-120px; right:-100px; }
+.blob3 { width:350px; height:350px; background:rgba(139,77,191,0.12);  top:38%;     left:52%; }
+
+/* ── Layout ── */
+.wrapper {
+  position: relative; z-index: 1;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+
+/* ── Header ── */
+header {
+  padding: 44px 0 32px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo-mark {
+  width: 46px; height: 46px;
+  background: linear-gradient(135deg, var(--indigo), var(--indigo-dim));
+  border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px;
+  box-shadow: 0 4px 16px rgba(74,111,196,0.45);
+  flex-shrink: 0;
+}
+.app-name {
+  font-size: 24px; font-weight: 800;
+  color: var(--text); letter-spacing: -0.4px; line-height: 1;
+}
+.app-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-top: 5px;
+}
+
+/* ── Upload card ── */
+.upload-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+.instructions {
+  font-size: 13px; color: var(--muted);
+  line-height: 1.6; padding: 12px 16px;
+  background: rgba(74,111,196,0.08);
+  border-left: 3px solid var(--indigo);
+  border-radius: 0 8px 8px 0;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+}
+.field-input {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px; font-weight: 600; color: var(--text);
+  outline: none; width: 100%;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field-input::placeholder { color: var(--soft); font-weight: 400; }
+.field-input:focus {
+  border-color: var(--indigo);
+  background: var(--card-hi);
+  box-shadow: 0 0 0 3px rgba(74,111,196,0.22);
+}
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border2);
+  border-radius: 14px; padding: 36px 24px;
+  text-align: center; cursor: pointer;
+  background: var(--surface);
+  transition: all .25s ease;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--indigo);
+  background: var(--accent-bg);
+}
+.drop-icon { font-size: 34px; margin-bottom: 10px; display: block; filter: saturate(0.8) brightness(0.9); }
+.drop-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.drop-sub   { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+.btn-select {
+  display: inline-block; padding: 9px 20px;
+  background: var(--card-hi); border: 1px solid var(--border2);
+  border-radius: 9px; font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px; font-weight: 600; color: var(--text-sec);
+  cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: all .2s;
+}
+.btn-select:hover {
+  border-color: var(--indigo); color: var(--indigo);
+  background: var(--accent-bg);
+}
+#file-input { display: none; }
+
+.file-badge {
+  display: none; align-items: center; gap: 8px;
+  background: rgba(15,168,130,0.12);
+  border: 1px solid rgba(15,168,130,0.35);
+  border-radius: 8px; padding: 8px 14px;
+  font-size: 13px; font-weight: 600; color: var(--teal);
+  margin: 12px auto 0; width: fit-content;
+}
+.file-badge.show { display: flex; }
+
+/* Generate button */
+#btn-generate {
+  display: none; width: 100%; padding: 15px;
+  background: linear-gradient(135deg, var(--indigo), var(--indigo-dim));
+  border: none; border-radius: 12px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px; font-weight: 700; color: #fff;
+  cursor: pointer; letter-spacing: 0.2px;
+  box-shadow: 0 4px 20px rgba(74,111,196,0.4);
+  transition: all .2s;
+}
+#btn-generate.show { display: block; }
+#btn-generate:hover  { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(74,111,196,0.55); }
+#btn-generate:active { transform: translateY(0); }
+
+/* ── Progress ── */
+.progress-wrap {
+  display: none; flex-direction: column; gap: 14px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 30px 32px;
+  box-shadow: var(--shadow-md);
+}
+.progress-wrap.show { display: flex; }
+.progress-top {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.progress-label { font-size: 14px; font-weight: 700; color: var(--text); }
+.progress-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; font-weight: 500; color: var(--indigo);
+}
+.progress-track {
+  height: 6px; background: var(--border);
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, #6a8fd8, #4a6fc4, #3a56a0, #4a6fc4, #6a8fd8);
+  background-size: 300% 100%;
+  transition: width .12s ease;
+  animation: shim 2s linear infinite;
+}
+@keyframes shim {
+  0%   { background-position: 100% center; }
+  100% { background-position: -100% center; }
+}
+.progress-step {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted); letter-spacing: .5px;
+}
+
+/* ── Error ── */
+.error-wrap {
+  display: none; align-items: center; gap: 12px;
+  padding: 14px 18px;
+  background: rgba(217,85,104,0.12);
+  border: 1px solid rgba(217,85,104,0.35);
+  border-radius: 12px;
+  color: #e07080; font-size: 14px; font-weight: 500;
+}
+.error-wrap.show { display: flex; }
+
+/* ── Results ── */
+.result-wrap { display: none; flex-direction: column; gap: 18px; }
+.result-wrap.show {
+  display: flex;
+  animation: fadeUp .4s ease forwards;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Product hero */
+.product-hero {
+  background: linear-gradient(135deg, #1e2540, #232c4a);
+  border: 1px solid var(--indigo-dim);
+  border-radius: 18px;
+  padding: 26px 30px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow-md);
+  position: relative; overflow: hidden;
+}
+.product-hero::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--teal), var(--indigo), var(--purple));
+  opacity: 0.8;
+}
+.hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--indigo); margin-bottom: 6px;
+}
+.hero-name {
+  font-size: 24px; font-weight: 800;
+  color: var(--text); letter-spacing: -0.4px;
+}
+
+.btn-reset {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 500; letter-spacing: .5px;
+  color: var(--muted); background: none;
+  border: 1px solid var(--border2); border-radius: 7px;
+  padding: 6px 13px; cursor: pointer; white-space: nowrap;
+  transition: all .2s; flex-shrink: 0;
+}
+.btn-reset:hover { border-color: var(--coral); color: var(--coral); }
+
+/* File bar */
+.file-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; font-size: 13px; color: var(--muted);
+}
+.file-bar-name { font-weight: 600; color: var(--text-sec); }
+
+/* Section blocks */
+.section-block {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.section-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-hi);
+}
+.section-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.section-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.section-badge {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; padding: 2px 9px; border-radius: 20px; font-weight: 500;
+}
+
+/* Section color tokens */
+.pip-p  { background: var(--teal); }
+.pip-c  { background: var(--coral); }
+.pip-t  { background: var(--purple); }
+.ttl-p  { color: var(--teal); }
+.ttl-c  { color: var(--coral); }
+.ttl-t  { color: var(--purple); }
+.bdg-p  { background: rgba(15,168,130,0.15);  color: var(--teal); }
+.bdg-c  { background: rgba(217,85,104,0.15);  color: var(--coral); }
+.bdg-t  { background: rgba(139,77,191,0.15);  color: var(--purple); }
+
+/* Data grid */
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1px; background: var(--border);
+}
+.data-cell       { background: var(--card);    padding: 16px 18px; }
+.data-cell.calc  { background: var(--surface); }
+
+.cell-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 1px;
+  text-transform: uppercase; color: #8fa8c8; margin-bottom: 6px;
+  font-weight: 500;
+}
+.cell-val {
+  font-size: 19px; font-weight: 700;
+  letter-spacing: -0.4px; color: var(--text);
+}
+.cell-val.cp { color: var(--teal); }
+.cell-val.cc { color: var(--coral); }
+.cell-val.ct { color: var(--purple); }
+.cell-val.cm { color: var(--muted); font-size: 16px; font-weight: 600; }
+.cell-unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: #6a7e9a; margin-top: 3px;
+  font-weight: 500;
+}
+.calc-tag {
+  display: inline-block; margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  background: rgba(74,111,196,0.15);
+  color: var(--indigo);
+  border-radius: 4px; padding: 2px 6px;
+}
+
+/* Action bar */
+.action-bar {
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; gap: 16px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; box-shadow: var(--shadow-md);
+}
+.action-info { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.action-info strong { color: var(--text-sec); }
+
+.btn-dl {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 22px;
+  background: linear-gradient(135deg, var(--teal), var(--teal-dim));
+  border-radius: 10px; border: none;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px; font-weight: 700; color: #fff;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  box-shadow: 0 4px 18px rgba(15,168,130,0.4);
+  transition: all .2s;
+}
+.btn-dl:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(15,168,130,0.55); }
+.btn-dl svg { width: 15px; height: 15px; }
+
+/* ── Splash screen ── */
+#splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #1a1f2e;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0;
+  animation: splashOut 0.6s ease forwards 3s;
+  pointer-events: none;
+}
+@keyframes splashOut {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+#splash.gone { display: none; }
+
+/* Particle dots */
+.splash-particles {
+  position: absolute; inset: 0;
+  overflow: hidden; pointer-events: none;
+}
+.sp {
+  position: absolute;
+  border-radius: 50%;
+  animation: spFloat linear infinite;
+  opacity: 0;
+}
+@keyframes spFloat {
+  0%   { transform: translateY(0) scale(1);   opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 0.6; }
+  100% { transform: translateY(-120px) scale(0.4); opacity: 0; }
+}
+
+/* Light flares */
+.splash-flare {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  animation: flarePulse ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes flarePulse {
+  0%   { opacity: 0.18; transform: scale(1); }
+  100% { opacity: 0.42; transform: scale(1.15); }
+}
+
+/* Title */
+.splash-title {
+  position: relative; z-index: 2;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-align: center;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #ffffff 0%, #a8c4f0 40%, #0fa882 70%, #ffffff 100%);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: titleShine 2.5s ease infinite;
+  padding: 0 24px;
+  text-shadow: none;
+}
+@keyframes titleShine {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Glow under title */
+.splash-glow {
+  position: absolute; z-index: 1;
+  width: 500px; height: 180px;
+  background: radial-gradient(ellipse, rgba(74,111,196,0.35) 0%, transparent 70%);
+  filter: blur(30px);
+  animation: glowPulse 2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes glowPulse {
+  0%   { opacity: 0.6; transform: scaleX(1); }
+  100% { opacity: 1;   transform: scaleX(1.12); }
+}
+
+/* Thin light line under title */
+.splash-line {
+  position: relative; z-index: 2;
+  width: 0; height: 2px;
+  margin-top: 20px;
+  background: linear-gradient(90deg, transparent, #4a6fc4, #0fa882, transparent);
+  border-radius: 2px;
+  animation: lineGrow 0.8s ease forwards 0.3s;
+}
+@keyframes lineGrow {
+  to { width: 260px; }
+}
+
+}
+
+/* Main content hidden during splash */
+#main-content {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+#main-content.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ── Splash screen ── -->
+<div id="splash">
+  <div class="splash-particles" id="splash-particles"></div>
+  <div class="splash-flare" style="width:600px;height:600px;background:rgba(74,111,196,0.2);top:-200px;left:-200px;animation-duration:3.1s;"></div>
+  <div class="splash-flare" style="width:500px;height:500px;background:rgba(15,168,130,0.15);bottom:-150px;right:-150px;animation-duration:2.7s;"></div>
+  <div class="splash-flare" style="width:300px;height:300px;background:rgba(139,77,191,0.18);top:30%;right:10%;animation-duration:3.5s;"></div>
+  <div class="splash-glow"></div>
+  <div class="splash-title">Generador de Fact Sheet</div>
+  <div class="splash-line"></div>
+</div>
+
+<div id="main-content">
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div class="wrapper">
+
+  <header>
+    <div class="logo-mark">📋</div>
+    <div>
+      <div class="app-name">Generador de Fact Sheet</div>
+      <div class="app-sub">PDF → Excel</div>
+    </div>
+  </header>
+
+  <!-- ── Upload card ── -->
+  <div id="upload-card" class="upload-card">
+
+    <p class="instructions">Instrucciones: para generar la Fact Sheet coloca el nombre del producto y carga el archivo de volumetría.</p>
+
+    <div class="field-group">
+      <label class="field-label" for="product-name">Nombre del Producto</label>
+      <input type="text" id="product-name" class="field-input"
+             placeholder="Ej. TUKOL MMN 24 PZAS CCC" autocomplete="off"
+             oninput="checkReady()"/>
+    </div>
+
+    <div id="drop-zone" class="drop-zone">
+      <span class="drop-icon">📄</span>
+      <div class="drop-title">Arrastra tu PDF aquí</div>
+      
+      <button class="btn-select" onclick="document.getElementById('file-input').click();event.stopPropagation()">
+        Seleccionar archivo
+      </button>
+      <div id="file-badge" class="file-badge">
+        <span>✓</span><span id="badge-name"></span>
+      </div>
+      <input type="file" id="file-input" accept=".pdf"/>
+    </div>
+
+    <button id="btn-generate" onclick="runGenerate()">
+      ✦ &nbsp; Generar Fact Sheet
+    </button>
+
+  </div>
+
+  <!-- ── Progress ── -->
+  <div id="progress-wrap" class="progress-wrap">
+    <div class="progress-top">
+      <div class="progress-label" id="prog-label">Procesando…</div>
+      <div class="progress-pct"   id="prog-pct">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill"  id="prog-fill"></div>
+    </div>
+    <div class="progress-step"    id="prog-step">Iniciando…</div>
+  </div>
+
+  <!-- ── Error ── -->
+  <div id="error-wrap" class="error-wrap">
+    <span style="font-size:17px">⚠</span>
+    <span id="error-msg">Error al procesar el archivo.</span>
+  </div>
+
+  <!-- ── Results ── -->
+  <div id="result-wrap" class="result-wrap">
+
+    <div class="product-hero">
+      <div>
+        <div class="hero-eyebrow">Fact Sheet generado</div>
+        <div class="hero-name" id="product-display">—</div>
+      </div>
+      <button class="btn-reset" onclick="resetApp()">← Nuevo archivo</button>
+    </div>
+
+    <div class="file-bar">
+      <span>📄</span>
+      <span class="file-bar-name" id="fname">—</span>
+      <span style="color:var(--soft)">·</span>
+      <span>PDF procesado</span>
+    </div>
+
+    <!-- PIEZA -->
+    <div class="section-block">
+      <div class="section-header">
+        <div class="section-pip pip-p"></div>
+        <div class="section-title ttl-p">Pieza</div>
+        
+      </div>
+      <div class="data-grid">
+        <div class="data-cell"><div class="cell-lbl">Altura</div><div class="cell-val cp" id="v-pieza-alt">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Anchura</div><div class="cell-val cp" id="v-pieza-anc">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Profundidad</div><div class="cell-val cp" id="v-pieza-pro">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Peso Neto</div><div class="cell-val cp" id="v-pieza-net">—</div><div class="cell-unit">grs</div></div>
+        <div class="data-cell"><div class="cell-lbl">Peso Bruto</div><div class="cell-val cp" id="v-pieza-pes">—</div><div class="cell-unit">grs</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Volumen</div><div class="cell-val cm" id="v-pieza-vol">—</div><div class="cell-unit">cm³</div></div>
+      </div>
+    </div>
+
+    <!-- CORRUGADO -->
+    <div class="section-block">
+      <div class="section-header">
+        <div class="section-pip pip-c"></div>
+        <div class="section-title ttl-c">Corrugado</div>
+        
+      </div>
+      <div class="data-grid">
+        <div class="data-cell"><div class="cell-lbl">Altura int.</div><div class="cell-val cc" id="v-corr-alt">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Anchura int.</div><div class="cell-val cc" id="v-corr-anc">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Prof. int.</div><div class="cell-val cc" id="v-corr-pro">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell"><div class="cell-lbl">Peso Tara</div><div class="cell-val cc" id="v-corr-tar">—</div><div class="cell-unit">grs</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Altura ext.</div><div class="cell-val cm" id="v-corr-kalt">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Anchura ext.</div><div class="cell-val cm" id="v-corr-lanc">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Prof. ext.</div><div class="cell-val cm" id="v-corr-mpro">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Peso Bruto Caja</div><div class="cell-val cm" id="v-corr-opbr">—</div><div class="cell-unit">grs</div></div>
+      </div>
+    </div>
+
+    <!-- TARIMA -->
+    <div class="section-block">
+      <div class="section-header">
+        <div class="section-pip pip-t"></div>
+        <div class="section-title ttl-t">Tarima</div>
+        
+      </div>
+      <div class="data-grid">
+        <div class="data-cell"><div class="cell-lbl">Piezas × Caja</div><div class="cell-val ct" id="v-tar-pzc">—</div><div class="cell-unit">unidades</div></div>
+        <div class="data-cell"><div class="cell-lbl">No. Camas</div><div class="cell-val ct" id="v-tar-cam">—</div><div class="cell-unit">Camas por Pallet</div></div>
+        <div class="data-cell"><div class="cell-lbl">Cajas × Cama</div><div class="cell-val ct" id="v-tar-cxc">—</div><div class="cell-unit">Cajas por Nivel</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Cajas × Tarima</div><div class="cell-val cm" id="v-tar-s">—</div><div class="cell-unit">cajas</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Piezas × Cama</div><div class="cell-val cm" id="v-tar-t">—</div><div class="cell-unit">piezas</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Piezas × Pallet</div><div class="cell-val cm" id="v-tar-u">—</div><div class="cell-unit">piezas</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Altura Tarima</div><div class="cell-val cm" id="v-tar-v">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Anchura Tarima</div><div class="cell-val cm" id="v-tar-w">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Prof. Tarima</div><div class="cell-val cm" id="v-tar-x">—</div><div class="cell-unit">cm</div></div>
+        <div class="data-cell calc"><div class="cell-lbl">Peso Bruto Tarima</div><div class="cell-val cm" id="v-tar-y">—</div><div class="cell-unit">grs</div></div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-dl" onclick="descargarExcel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Descargar Excel
+      </button>
+    </div>
+
+  </div><!-- /result-wrap -->
+</div><!-- /wrapper -->
+
+<script>
+let parsedData = null, currentFileName = '', selectedFile = null;
+let progTimer = null;
+
+// ── Ready check ─────────────────────────────
+function checkReady() {
+  const ok = document.getElementById('product-name').value.trim().length > 0 && selectedFile !== null;
+  document.getElementById('btn-generate').classList.toggle('show', ok);
+}
+
+// ── Drag & drop ──────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') setFile(f);
+  else showErr('Por favor sube un archivo PDF válido.');
+});
+dz.addEventListener('click', e => {
+  if (!e.target.closest('button')) document.getElementById('file-input').click();
+});
+document.getElementById('file-input').addEventListener('change', e => {
+  const f = e.target.files[0]; if (f) setFile(f);
+});
+
+function setFile(f) {
+  selectedFile = f;
+  document.getElementById('badge-name').textContent = f.name;
+  document.getElementById('file-badge').classList.add('show');
+  checkReady();
+}
+
+// ── Progress ─────────────────────────────────
+function showProg(label, step) {
+  document.getElementById('progress-wrap').classList.add('show');
+  document.getElementById('prog-label').textContent = label;
+  document.getElementById('prog-step').textContent  = step;
+}
+function hideProg() {
+  document.getElementById('progress-wrap').classList.remove('show');
+  clearInterval(progTimer);
+}
+function animProg(from, to, ms, done) {
+  const fill = document.getElementById('prog-fill');
+  const pct  = document.getElementById('prog-pct');
+  const t0 = performance.now();
+  clearInterval(progTimer);
+  progTimer = setInterval(() => {
+    const p = Math.min((performance.now() - t0) / ms, 1);
+    const e = 1 - Math.pow(1 - p, 3); // ease-out cubic
+    const v = from + (to - from) * e;
+    fill.style.width  = v + '%';
+    pct.textContent   = Math.round(v) + '%';
+    if (p >= 1) { clearInterval(progTimer); if (done) done(); }
+  }, 16);
+}
+
+// ── Error ─────────────────────────────────────
+function showErr(msg) {
+  hideProg();
+  document.getElementById('error-wrap').classList.add('show');
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('upload-card').style.display = '';
+}
+
+// ── Parse helpers ────────────────────────────
+function extractNumbers(str) {
+  let s = str, prev = null;
+  while (prev !== s) { prev = s; s = s.replace(/(?<!\d)(\d)(?!\d) (?=(?<!\d)\d(?!\d))/g,'$1'); }
+  s = s.replace(/(\d) \. (\d)/g,'$1.$2');
+  const m = s.match(/[\d]+\.?[\d]*/g);
+  return m ? m.map(Number) : [];
+}
+function getRow(lines, lbl) {
+  for (const l of lines)
+    if (l.trim().toLowerCase().startsWith(lbl.toLowerCase())) {
+      const rest = l.includes(':') ? l.split(':').slice(1).join(':') : l;
+      return extractNumbers(rest.replace(/(\d+)\s*m\s+m\b/g,'$1mm'));
+    }
+  return [];
+}
+function getSingle(lines, lbl) {
+  for (const l of lines)
+    if (l.toLowerCase().includes(lbl.toLowerCase())) {
+      const rest = l.includes(':') ? l.split(':').slice(1).join(':') : l;
+      const n = extractNumbers(rest); if (n.length) return n[0];
+    }
+  return null;
+}
+function getPiezasCaja(lines) {
+  for (const l of lines)
+    if (l.trim().toLowerCase().startsWith('caja:')) {
+      let s = l.split(':').slice(1).join(':'), prev = null;
+      while (prev !== s) { prev = s; s = s.replace(/(?<![\d])(\d)(?![\d]) (?=(?<![\d])\d(?![\d]))/g,'$1'); }
+      const n = s.match(/\d+/g); if (n) return parseInt(n[0]);
+    }
+  return null;
+}
+function pickPieza(a, b) { return a===0 ? b : b===0 ? a : b; }
+
+function parsePDF(txt) {
+  const text  = txt.split(/RSC\s*\(FEFCO/i)[0];
+  const lines = text.split('\n');
+  const ln = getRow(lines,'Ln:'), ancho = getRow(lines,'Ancho:'),
+        ht = getRow(lines,'Ht:'), neto  = getRow(lines,'Neto:'), peso = getRow(lines,'Peso:');
+  const [BD,CD,ED] = [1,4,6];
+  const B=+(pickPieza(ht[BD]||0,ht[CD]||0)/10).toFixed(4),
+        C=+(pickPieza(ln[BD]||0,ln[CD]||0)/10).toFixed(4),
+        D=+(pickPieza(ancho[BD]||0,ancho[CD]||0)/10).toFixed(4),
+        E=neto[0]||0, F=peso[0]||0,
+        H=+((ht[ED]||0)/10).toFixed(4), I2=+((ln[ED]||0)/10).toFixed(4),
+        J=+((ancho[ED]||0)/10).toFixed(4), N=neto[2]||0,
+        P=getPiezasCaja(lines)||0,
+        Q=getSingle(lines,'Altura/Palet')||0,
+        R=getSingle(lines,'Cajas por Nivel')||0;
+  const G=+(B*C*D).toFixed(4), K=+(H+1.6).toFixed(4), L=+(I2+0.8).toFixed(4),
+        M=+(J+0.8).toFixed(4), O=+(F*P+N).toFixed(4), S=+(Q*R).toFixed(4),
+        T=+(P*Q).toFixed(4),   U=+(P*S).toFixed(4),   V=+(K*Q+14).toFixed(4),
+        W=120, X=100, Y=+(S*O+18000).toFixed(4);
+  return {B,C,D,E,F,G,H,I:I2,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y};
+}
+
+// ── PDF text extraction ───────────────────────
+async function readPDFText(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const lib = window['pdfjs-dist/build/pdf'];
+        lib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await lib.getDocument({ data: new Uint8Array(e.target.result) }).promise;
+        let out = '';
+        for (let i=1; i<=pdf.numPages; i++) {
+          const pg = await pdf.getPage(i);
+          const ct = await pg.getTextContent();
+          const its = ct.items.slice().sort((a,b) => {
+            const dy = Math.round(b.transform[5]) - Math.round(a.transform[5]);
+            return dy !== 0 ? dy : a.transform[4] - b.transform[4];
+          });
+          const map = {};
+          for (const it of its) {
+            const y = Math.round(it.transform[5]);
+            (map[y] = map[y]||[]).push({x:it.transform[4], w:it.width, text:it.str, fs:it.transform[0]});
+          }
+          for (const y of Object.keys(map).sort((a,b)=>b-a)) {
+            const sorted = map[y].sort((a,b)=>a.x-b.x);
+            let line = sorted[0]?.text || '';
+            for (let k=1; k<sorted.length; k++) {
+              const pv=sorted[k-1], cr=sorted[k];
+              const gap = cr.x - (pv.x + pv.w);
+              line += (gap < Math.max(pv.fs||8,3)*0.35 ? '' : ' ') + cr.text;
+            }
+            if (line.trim()) out += line + '\n';
+          }
+        }
+        res(out);
+      } catch(err) { rej(err); }
+    };
+    reader.onerror = rej;
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ── Main ─────────────────────────────────────
+async function runGenerate() {
+  if (!selectedFile) return;
+  currentFileName = selectedFile.name;
+  document.getElementById('upload-card').style.display = 'none';
+  document.getElementById('result-wrap').classList.remove('show');
+  document.getElementById('error-wrap').classList.remove('show');
+
+  // Phase 1: read PDF  0→45%  ~0.8s
+  showProg('Leyendo PDF…', 'Extrayendo texto del documento');
+  animProg(0, 45, 800, null);
+  try {
+    const text = await readPDFText(selectedFile);
+    // Phase 2: parse  45→78%  ~0.5s
+    document.getElementById('prog-label').textContent = 'Procesando valores…';
+    document.getElementById('prog-step').textContent  = 'Calculando fórmulas';
+    animProg(45, 78, 500, null);
+    const data = parsePDF(text);
+    parsedData = data;
+    // Phase 3: finish  78→100%  ~0.7s → show results
+    document.getElementById('prog-label').textContent = 'Generando tabla…';
+    document.getElementById('prog-step').textContent  = 'Preparando visualización';
+    animProg(78, 100, 700, () => {
+      setTimeout(() => { hideProg(); renderResults(data, selectedFile.name); }, 100);
+    });
+  } catch(err) {
+    console.error(err);
+    showErr('No se pudo procesar el PDF. Asegúrate de que sea un PDF de TOPS Engineering válido.');
+  }
+}
+
+// ── Render ────────────────────────────────────
+function renderResults(d, fname) {
+  document.getElementById('fname').textContent = fname;
+  const pn = document.getElementById('product-name').value.trim() || 'Sin nombre';
+  document.getElementById('product-display').textContent = pn;
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  set('v-pieza-alt',d.B); set('v-pieza-anc',d.C); set('v-pieza-pro',d.D);
+  set('v-pieza-net',d.E); set('v-pieza-pes',d.F); set('v-pieza-vol',d.G);
+  set('v-corr-alt',d.H);  set('v-corr-anc',d.I);  set('v-corr-pro',d.J);
+  set('v-corr-tar',d.N);  set('v-corr-kalt',d.K); set('v-corr-lanc',d.L);
+  set('v-corr-mpro',d.M); set('v-corr-opbr',d.O);
+  set('v-tar-pzc',d.P);   set('v-tar-cam',d.Q);   set('v-tar-cxc',d.R);
+  set('v-tar-s',d.S);     set('v-tar-t',d.T);     set('v-tar-u',d.U);
+  set('v-tar-v',d.V);     set('v-tar-w',d.W);     set('v-tar-x',d.X);
+  set('v-tar-y',d.Y);
+  document.getElementById('result-wrap').classList.add('show');
+}
+
+// ── Excel ─────────────────────────────────────
+async function descargarExcel() {
+  if (!parsedData) return;
+  const d = parsedData;
+  const pn = document.getElementById('product-name').value.trim() || 'Sin nombre';
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Generador Fact Sheet';
+  const ws = wb.addWorksheet('EQUIVALENCIAS');
+  const thin = {style:'thin',color:{argb:'FF000000'}};
+  const ab   = {top:thin,bottom:thin,left:thin,right:thin};
+  const aH = (cell,bg,fg,sz,wrap) => {
+    cell.fill      = {type:'pattern',pattern:'solid',fgColor:{argb:bg}};
+    cell.font      = {name:'Calibri',size:sz||9,color:{argb:fg||'FF000000'},bold:false};
+    cell.alignment = {horizontal:'center',vertical:'middle',wrapText:!!wrap};
+    cell.border    = ab;
+  };
+  const aD = cell => {
+    cell.font      = {name:'Calibri',size:11};
+    cell.alignment = {horizontal:'center',vertical:'middle'};
+    cell.border    = ab;
+  };
+  const GR='FF00B050',BL='FF0070C0',OR='FFC65911',
+        DB='FF1E497C',LG='FFF2F2F2',DG='FF595959',
+        DR='FFAA3F3C',W='FFFFFFFF',BK='FF000000';
+  [12,10,10,10,10,10,10,10,10,10,10,10,10,10,14,10,9,12,12,11,12,9,9,9,13]
+    .forEach((w,i)=>{ ws.getColumn(i+1).width=w; });
+  [20,16,16,48,14,14,18].forEach((h,i)=>{ ws.getRow(i+1).height=h; });
+  ws.mergeCells('A1:Y1');
+  const r1=ws.getCell('A1'); r1.value=pn;
+  r1.font={name:'Calibri',size:13,bold:true};
+  r1.alignment={horizontal:'left',vertical:'middle'};
+  ws.mergeCells('B2:G2'); aH(ws.getCell('B2'),GR,BK,9); ws.getCell('B2').value='PIEZA';
+  ws.mergeCells('H2:O2'); aH(ws.getCell('H2'),BL,BK,9); ws.getCell('H2').value='CORRUGADO';
+  ws.mergeCells('P2:Y2'); aH(ws.getCell('P2'),OR,BK,9); ws.getCell('P2').value='TARIMA';
+  ['C2','D2','E2','F2','G2'].forEach(a=>aH(ws.getCell(a),GR,BK,9));
+  ['I2','J2','K2','L2','M2','N2','O2'].forEach(a=>aH(ws.getCell(a),BL,BK,9));
+  ['Q2','R2','S2','T2','U2','V2','W2','X2','Y2'].forEach(a=>aH(ws.getCell(a),OR,BK,9));
+  ['B3','C3','D3','E3','F3','G3'].forEach(a=>aH(ws.getCell(a),GR,BK,9));
+  ws.mergeCells('H3:J3'); aH(ws.getCell('H3'),BL,BK,9); ws.getCell('H3').value='DIMENSIONES INTERIORES';
+  ['I3','J3'].forEach(a=>aH(ws.getCell(a),BL,BK,9));
+  ws.mergeCells('K3:M3'); aH(ws.getCell('K3'),BL,BK,9); ws.getCell('K3').value='DIMENSIONES EXTERIORES';
+  ['L3','M3','N3','O3'].forEach(a=>aH(ws.getCell(a),BL,BK,9));
+  ['P3','Q3','R3','S3','T3','U3','V3','W3','X3','Y3'].forEach(a=>aH(ws.getCell(a),OR,BK,9));
+  const cd=[
+    ['B','ALTURA (cm)',DB,W,11],['C','ANCHURA (cm)',DB,W,11],['D','PROF.     (cm)',DB,W,11],
+    ['E','PESO NETO (Grs)',DB,W,11],['F','PESO BRUTO (Grs)',DB,W,11],['G','Volumen (cm3)',DB,W,11],
+    ['H','ALTURA internas (cm)',LG,BK,11],['I','ANCHURA internas (cm)',LG,BK,11],['J','PROF.   internas   (cm)',LG,BK,11],
+    ['K','ALTURA externas (cm)',DG,W,11],['L','ANCHURA externas (cm)',DG,W,11],['M','PROF.   Externas (cm)',DG,W,11],
+    ['N','PESO TARA (Grs)',DR,W,11],['O','PESO BRUTO (CJ+PT) (Grs)',DR,W,11],
+    ['P','PIEZAS X CAJA',DG,W,11],['Q','No. CAMAS',DG,W,11],['R','No. CAJAS X CAMA',DG,W,11],
+    ['S','CAJAS X TARIMA',DG,W,11],['T','PIEZAS X CAMA',DG,W,11],['U','PIEZAS X PALLET',DG,W,11],
+    ['V','ALTURA (cm)',DG,W,11],['W','ANCHURA (cm)',DG,W,11],['X','PROF.     (cm)',DG,W,11],['Y','PESO BRUTO (gr)',DG,W,11],
+  ];
+  for (const [col,lbl,bg,fg,sz] of cd) {
+    ws.mergeCells(`${col}4:${col}6`);
+    const c=ws.getCell(`${col}4`); c.value=lbl; aH(c,bg,fg,sz,true);
+    [`${col}5`,`${col}6`].forEach(a=>aH(ws.getCell(a),bg,fg,sz,true));
+  }
+  const r7=[['B',d.B],['C',d.C],['D',d.D],['E',d.E],['F',d.F],['G',d.G],
+            ['H',d.H],['I',d.I],['J',d.J],['K',d.K],['L',d.L],['M',d.M],
+            ['N',d.N],['O',d.O],['P',d.P],['Q',d.Q],['R',d.R],
+            ['S',d.S],['T',d.T],['U',d.U],['V',d.V],['W',d.W],['X',d.X],['Y',d.Y]];
+  for (const [col,val] of r7) { const c=ws.getCell(`${col}7`); c.value=val; aD(c); }
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  saveAs(blob, `${currentFileName.replace(/\.pdf$/i,'')}_FactSheet.xlsx`);
+}
+
+// ── Reset ─────────────────────────────────────
+function resetApp() {
+  parsedData=null; selectedFile=null; currentFileName='';
+  document.getElementById('result-wrap').classList.remove('show');
+  document.getElementById('error-wrap').classList.remove('show');
+  document.getElementById('upload-card').style.display='';
+  document.getElementById('btn-generate').classList.remove('show');
+  document.getElementById('file-badge').classList.remove('show');
+  document.getElementById('file-input').value='';
+}
+</script>
+
+</div><!-- /#main-content -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+// ── Splash particles ──────────────────────────────────────────────────
+(function() {
+  const container = document.getElementById('splash-particles');
+  const colors = ['#4a6fc4','#0fa882','#8b4dbf','#7aaee8','#5de8c4','#c8a0f0'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'sp';
+    const size = Math.random() * 4 + 2;
+    el.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${30 + Math.random()*60}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${2.5 + Math.random()*3}s;
+      animation-delay:${Math.random()*3}s;
+    `;
+    container.appendChild(el);
+  }
+})();
+
+// ── Dismiss splash after 3s ───────────────────────────────────────────
+const splash = document.getElementById('splash');
+const mainContent = document.getElementById('main-content');
+
+// Show main content after splash fades (3s delay + 0.6s animation)
+setTimeout(() => {
+  mainContent.classList.add('visible');
+}, 3200);
+
+// Remove splash from DOM after animation completes
+setTimeout(() => {
+  splash.classList.add('gone');
+}, 3700);
+</script>
+</body>
+</html>
