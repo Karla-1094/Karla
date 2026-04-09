@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Costos PET</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f4f0;
+  color: #1a1a18;
+  min-height: 100vh;
+  padding: 2rem 1rem 3rem;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 2rem 2.2rem 2.4rem;
+  border: 0.5px solid #dddcd5;
+}
+
+.header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 1.8rem; gap: 1rem;
+}
+.header-left h1 { font-size: 20px; font-weight: 600; color: #1a1a18; }
+.header-left p  { font-size: 13px; color: #888780; margin-top: 4px; }
+
+.btn-pdf {
+  display: flex; align-items: center; gap: 7px;
+  background: #1a1a18; color: #fff; border: none; border-radius: 8px;
+  padding: 9px 16px; font-size: 13px; font-weight: 500; cursor: pointer;
+  white-space: nowrap; transition: background 0.15s; font-family: inherit; flex-shrink: 0;
+}
+.btn-pdf:hover { background: #333; }
+
+.field { margin-bottom: 1.1rem; }
+.field label { font-size: 12px; color: #888780; display: block; margin-bottom: 5px; }
+.input-wrap {
+  display: flex; align-items: center;
+  border: 0.5px solid #cccbc4; border-radius: 8px;
+  background: #fff; overflow: hidden; transition: border-color 0.15s;
+}
+.input-wrap:focus-within { border-color: #888; }
+.input-wrap select,
+.input-wrap input[type="text"] {
+  border: none; outline: none; background: transparent;
+  color: #1a1a18; font-size: 15px; padding: 9px 12px; flex: 1; font-family: inherit;
+}
+.input-wrap input[type="number"] {
+  border: none; outline: none; background: transparent;
+  color: #1a1a18; font-size: 15px; padding: 9px 12px; flex: 1; font-family: inherit;
+  -moz-appearance: textfield;
+}
+.input-wrap input[type="number"]::-webkit-outer-spin-button,
+.input-wrap input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.input-wrap .unit { font-size: 12px; color: #888780; padding: 0 12px 0 0; white-space: nowrap; }
+.input-wrap input::placeholder { color: #c0bfb8; font-style: italic; font-weight: 300; }
+
+.divider {
+  height: 0.5px; background: #e8e7e0; margin: 1.6rem 0 1.4rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 500px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap');
+
+.card {
+  background: #f5f4f0; border-radius: 10px; padding: 16px 14px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 100px;
+}
+.card .lbl {
+  font-size: 10px; font-weight: 600; color: #888780;
+  margin-bottom: 8px; line-height: 1.3; letter-spacing: 0.05em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.card .num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 24px; font-weight: 700; color: #1a2e3b; line-height: 1;
+}
+.card .sub { font-size: 11px; color: #aaa; margin-top: 6px; }
+.card.blue { border: 1.5px solid #0f4c6e; background: #eef5fa; }
+.card.blue .num { color: #0f4c6e; }
+.card.green { border: 1.5px solid #1a7a4a; background: #eef7f2; }
+.card.green .num { color: #1a7a4a; }
+
+/* Tabla mercados */
+.ref-section { max-width: 780px; margin: 1.8rem auto 0; }
+.sec-header { margin-bottom: 8px; }
+.sec-header h2 { font-size: 13px; font-weight: 400; color: #2a2a28; line-height: 1.4; }
+.sec-header h2 strong { font-weight: 700; }
+.ref-table {
+  width: 100%; border-collapse: collapse; background: #fff;
+  border-radius: 10px; overflow: hidden; border: 0.5px solid #dddcd5; font-size: 12px;
+}
+.ref-table thead tr { background: #2e2e2c; }
+.ref-table thead th { padding: 9px 13px; font-size: 11.5px; font-weight: 600; color: #e0dfd9; text-align: left; }
+.ref-table thead th:not(:first-child) { text-align: center; }
+.ref-table tbody tr { border-bottom: 0.5px solid #eeeee8; }
+.ref-table tbody tr:last-child { border-bottom: none; }
+.ref-table tbody tr:nth-child(even) { background: #fafaf7; }
+.ref-table td { padding: 7px 13px; color: #1a1a18; vertical-align: middle; }
+.ref-table td:not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; }
+.region-flag { display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.td-range { color: #555; }
+.td-avg { font-weight: 700; color: #1a1a18; font-size: 12.5px; }
+.ref-foot { margin-top: 6px; font-size: 10.5px; color: #888780; line-height: 1.5; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <h1>Calculadora de costo de resina PET</h1>
+      <p>Resina PET virgen</p>
+    </div>
+    <button class="btn-pdf" onclick="generarPDF()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M3 2h7l3 3v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="#fff" stroke-width="1.2" fill="none"/>
+        <path d="M10 2v3h3" stroke="#fff" stroke-width="1.2" fill="none"/>
+        <path d="M5 9h6M5 11.5h4" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      Exportar PDF
+    </button>
+  </div>
+
+  <div class="field">
+    <label>Envase / Producto</label>
+    <div class="input-wrap">
+      <input type="text" id="producto" placeholder="Ej. Botella shampoo 120 ml" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Mercado de referencia de resina</label>
+    <div class="input-wrap">
+      <select id="region" onchange="calc()"></select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Peso del envase</label>
+    <div class="input-wrap">
+      <input type="number" id="gramos" placeholder="Ej. 25" oninput="calc()">
+      <span class="unit">gramos</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Tipo de cambio USD / MXN</label>
+    <div class="input-wrap">
+      <input type="number" id="tc" placeholder="Ej. 17.80" oninput="calc()">
+      <span class="unit">MXN por USD</span>
+    </div>
+  </div>
+
+  <div class="field" style="margin-bottom:0">
+    <label>Precio que te cobra el proveedor</label>
+    <div class="input-wrap">
+      <input type="number" id="precio" placeholder="Ej. 3.00" oninput="calc()">
+      <span class="unit">MXN / pieza</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div id="producto-label" style="display:none; margin-bottom:12px;">
+    <span id="producto-label-text" style="font-size:15px; font-weight:600; color:#1a1a18;"></span>
+  </div>
+
+  <div class="cards" style="grid-template-columns: repeat(5, 1fr);">
+    <div class="card green">
+      <div class="lbl">Precio</div>
+      <div class="num" id="c-precio">—</div>
+      <div class="sub">MXN / pieza</div>
+    </div>
+    <div class="card green">
+      <div class="lbl">Costo resina PET</div>
+      <div class="num" id="c-resina">—</div>
+      <div class="sub">MXN / pieza</div>
+    </div>
+    <div class="card blue">
+      <div class="lbl">Ganancia bruta</div>
+      <div class="num" id="c-gan-mxn">—</div>
+      <div class="sub">MXN / pieza</div>
+    </div>
+    <div class="card blue">
+      <div class="lbl">Ganancia bruta</div>
+      <div class="num" id="c-gan-pct">—</div>
+      <div class="sub">% sobre precio</div>
+    </div>
+    <div class="card blue">
+      <div class="lbl">Markup</div>
+      <div class="num" id="c-markup">—</div>
+      <div class="sub">ganancia / costo resina</div>
+    </div>
+  </div>
+
+  <p style="margin-top:10px; font-size:10.5px; color:#aaa9a2; line-height:1.5;">
+    *Ganancias brutas del proveedor sin considerar costos operativos ni volúmenes de compra.
+  </p>
+</div>
+
+<!-- TABLA MERCADOS -->
+<div class="ref-section">
+  <div class="sec-header">
+    <h2><strong>Precios de referencia de resina PET virgen — mercado mundial, oct–dic 2025</strong></h2>
+  </div>
+  <table class="ref-table">
+    <thead>
+      <tr>
+        <th>Región</th>
+        <th>USD / tonelada</th>
+        <th>USD / kg (mín)</th>
+        <th>USD / kg (máx)</th>
+        <th>USD / kg (promedio)</th>
+      </tr>
+    </thead>
+    <tbody id="ref-tbody"></tbody>
+  </table>
+  <div class="ref-foot">Últimos datos obtenidos, oct–dic 2025</div>
+  <div style="margin-top:6px;font-size:10.5px;color:#aaa9a2;line-height:1.6;">
+    <strong style="color:#888780;">Fuente:</strong> Intratec Primary Commodity Prices · CBRHK Global — PET Resin Price Trend 2025 · ChemAnalyst / PriceWatch. Resina PET virgen grado botella, condiciones FOB/CIF según región.
+  </div>
+</div>
+
+<script>
+const MERCADOS = [
+  { region:'China',             color:'#378ADD', tonMin:833,  tonMax:833,  min:0.83, max:0.83,  val:0.83,  default:false },
+  { region:'Asia del Sureste',  color:'#1D9E75', tonMin:945,  tonMax:945,  min:0.95, max:0.95,  val:0.95,  default:false },
+  { region:'Sudamérica',        color:'#D4537E', tonMin:1050, tonMax:1050, min:1.05, max:1.05,  val:1.05,  default:false },
+  { region:'México / LATAM',    color:'#7F77DD', tonMin:1100, tonMax:1200, min:1.10, max:1.20,  val:1.15,  default:true  },
+  { region:'Norteamérica',      color:'#EF9F27', tonMin:1120, tonMax:1250, min:1.12, max:1.25,  val:1.185, default:false },
+  { region:'Europa',            color:'#533AB7', tonMin:1380, tonMax:1380, min:1.38, max:1.38,  val:1.38,  default:false },
+];
+
+let estado = {};
+
+const fmt     = n => '$' + n.toFixed(2);
+const pct     = n => n.toFixed(1) + '%';
+const fmtTon  = (a,b) => a===b ? '$'+a.toLocaleString('en-US') : '$'+a.toLocaleString('en-US')+'–$'+b.toLocaleString('en-US');
+const fechaHoy = () => new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+
+function buildTabla() {
+  const tbody = document.getElementById('ref-tbody');
+  MERCADOS.forEach(m => {
+    const avg = ((m.min+m.max)/2).toFixed(3);
+    const tr  = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="region-flag"><span class="dot" style="background:${m.color}"></span>${m.region}</span></td>
+      <td class="td-range">${fmtTon(m.tonMin,m.tonMax)}</td>
+      <td class="td-range">$${m.min.toFixed(2)}</td>
+      <td class="td-range">$${m.max.toFixed(2)}</td>
+      <td class="td-avg">$${avg}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildSelect() {
+  const sel = document.getElementById('region');
+  MERCADOS.forEach((m,i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = m.region + ' — $' + m.val.toFixed(3) + ' USD/kg (prom.)';
+    if (m.default) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function calc() {
+  const idx  = parseInt(document.getElementById('region').value);
+  const mer  = MERCADOS[idx];
+  const g    = parseFloat(document.getElementById('gramos').value) || 0;
+  const tc   = parseFloat(document.getElementById('tc').value)     || 17.80;
+  const pMXN = parseFloat(document.getElementById('precio').value) || 0;
+
+  // Costo de resina PET por pieza
+  const resMXN = (g / 1000) * mer.val * tc;
+
+  // Ganancia bruta = precio - resina (sin operaciones)
+  const ganMXN  = pMXN - resMXN;
+  const ganPct  = pMXN > 0 ? (ganMXN / pMXN) * 100 : 0;
+  const markup  = resMXN > 0 ? (ganMXN / resMXN) * 100 : 0;
+
+  document.getElementById('c-precio').textContent  = pMXN > 0 ? fmt(pMXN)   : '—';
+  document.getElementById('c-resina').textContent  = g > 0    ? fmt(resMXN) : '—';
+  document.getElementById('c-gan-mxn').textContent = pMXN > 0 && g > 0 ? fmt(ganMXN)  : '—';
+  document.getElementById('c-gan-pct').textContent = pMXN > 0 && g > 0 ? pct(ganPct)  : '—';
+  document.getElementById('c-markup').textContent  = pMXN > 0 && g > 0 ? pct(markup)  : '—';
+
+  const prod = document.getElementById('producto').value.trim();
+  const lbl  = document.getElementById('producto-label');
+  const txt  = document.getElementById('producto-label-text');
+  if (prod) { txt.textContent = prod; lbl.style.display = 'block'; }
+  else       { lbl.style.display = 'none'; }
+
+  estado = {
+    producto: document.getElementById('producto').value.trim(),
+    mercado: mer.region, rKg: mer.val, g, tc, pMXN,
+    resMXN, ganMXN, ganPct, markup,
+  };
+}
+
+// ── PDF ──
+function generarPDF() {
+  estado.producto = document.getElementById('producto').value.trim();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W=210, mg=16; let y=0;
+  const tW=W-mg*2;
+
+  // Colores
+  const negro  = [26,26,24];
+  const gris1  = [136,135,128];
+  const gris2  = [240,239,233];
+  const azul   = [15,76,110];
+  const verde  = [26,122,74];
+  const thead  = [46,46,44];
+
+  const sF = c => doc.setFillColor(...c);
+  const sT = c => doc.setTextColor(...c);
+  const sD = c => doc.setDrawColor(...c);
+
+  // ── Encabezado ──
+  sF(negro); doc.rect(0,0,W,24,'F'); sT([255,255,255]);
+  doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text('Calculadora de costo de resina PET', mg, 10);
+  doc.setFontSize(8); doc.setFont('helvetica','normal');
+  doc.text(estado.producto ? 'Envase: '+estado.producto+'  ·  Resina PET virgen · oct–dic 2025' : 'Resina PET virgen · oct–dic 2025', mg, 17);
+  doc.text('Generado: '+fechaHoy(), W-mg, 17, {align:'right'});
+  y = 29;
+
+  // ── Parámetros ──
+  sT(negro); doc.setFontSize(8.5); doc.setFont('helvetica','bold');
+  doc.text('Parámetros ingresados', mg, y); y+=4;
+  const pH = estado.producto ? 38 : 20;
+  sF(gris2); doc.roundedRect(mg,y,tW,pH,2,2,'F');
+  const c1=mg+5, c2=mg+55, c3=mg+105, c4=mg+155;
+  let py = y+5;
+  if (estado.producto) {
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); sT(gris1);
+    doc.text('Envase / Producto', c1, py);
+    sT(negro); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text(estado.producto, c1, py+7, {maxWidth: tW-10});
+    sD([210,209,202]); doc.setLineWidth(0.3);
+    doc.line(c1, py+10, mg+tW-5, py+10); doc.setLineWidth(0.2);
+    py += 15;
+  }
+  doc.setFontSize(7); doc.setFont('helvetica','normal'); sT(gris1);
+  doc.text('Mercado de referencia', c1, py);
+  doc.text('Peso del envase',       c2, py);
+  doc.text('Tipo de cambio',        c3, py);
+  doc.text('Precio proveedor',      c4, py);
+  sT(negro); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+  doc.text(estado.mercado,                        c1, py+5, {maxWidth:45});
+  doc.text(estado.g+' g',                         c2, py+5);
+  doc.text(estado.tc.toFixed(2)+' MXN/USD',       c3, py+5);
+  doc.text(fmt(estado.pMXN)+' MXN/pz',            c4, py+5);
+  y += pH+6;
+
+  // ── Cards resultados ──
+  sT(negro); doc.setFontSize(8.5); doc.setFont('helvetica','bold');
+  doc.text('Resultados', mg, y); y+=4;
+
+  // Nombre del producto sobre las cards si existe
+  if (estado.producto) {
+    sT(negro); doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text(estado.producto, mg, y); y+=5;
+  }
+
+  const cW=(tW-4*2)/5, cH=26;
+  const cards = [
+    {l:'Precio',           v:fmt(estado.pMXN),   col:verde, sub:'MXN / pieza'},
+    {l:'Costo resina PET', v:fmt(estado.resMXN), col:verde, sub:'MXN / pieza'},
+    {l:'Ganancia bruta',   v:fmt(estado.ganMXN), col:azul,  sub:'MXN / pieza'},
+    {l:'Ganancia bruta',   v:pct(estado.ganPct), col:azul,  sub:'% sobre precio'},
+    {l:'Markup',           v:pct(estado.markup), col:azul,  sub:'ganancia / costo resina'},
+  ];
+
+  cards.forEach((c,i)=>{
+    const cx = mg + i*(cW+2);
+    // Fondo
+    const bgColor = c.col === verde ? [238,247,242] : [238,245,250];
+    sF(bgColor); doc.roundedRect(cx,y,cW,cH,2,2,'F');
+    // Borde
+    sD(c.col); doc.setLineWidth(0.4); doc.roundedRect(cx,y,cW,cH,2,2,'S'); doc.setLineWidth(0.2);
+    // Label
+    doc.setFontSize(6); doc.setFont('helvetica','bold'); sT(gris1);
+    doc.text(c.l.toUpperCase(), cx+cW/2, y+5.5, {align:'center'});
+    // Valor
+    doc.setFontSize(11); doc.setFont('helvetica','bold'); sT(c.col);
+    doc.text(c.v, cx+cW/2, y+17, {align:'center'});
+    // Sub
+    doc.setFontSize(5.5); doc.setFont('helvetica','normal'); sT(gris1);
+    doc.text(c.sub, cx+cW/2, y+22, {align:'center', maxWidth:cW-2});
+  });
+  y += cH+5;
+
+  // ── Nota ──
+  sT(gris1); doc.setFontSize(7); doc.setFont('helvetica','italic');
+  doc.text('*Ganancias brutas del proveedor sin considerar costos operativos ni volúmenes de compra.', mg, y);
+  y += 8;
+
+  // ── Tabla mercados ──
+  sT(negro); doc.setFontSize(8.5); doc.setFont('helvetica','bold');
+  doc.text('Precios de referencia de resina PET virgen — mercado mundial, oct–dic 2025', mg, y); y+=4;
+  const cols=[0, tW*0.33, tW*0.51, tW*0.66, tW*0.82];
+  sF(thead); doc.rect(mg,y,tW,7,'F');
+  sT([224,223,217]); doc.setFontSize(7); doc.setFont('helvetica','bold');
+  ['Región','USD / tonelada','USD / kg (mín)','USD / kg (máx)','USD / kg (prom.)'].forEach((h,i)=>{
+    doc.text(h, i===0?mg+4:mg+cols[i]+((cols[i+1]||tW)-cols[i])/2, y+4.8, {align:i===0?'left':'center'});
+  });
+  y+=7;
+  MERCADOS.forEach((m,i)=>{
+    const avg=((m.min+m.max)/2).toFixed(3);
+    sF(i%2===0?[250,249,245]:[255,255,255]); doc.rect(mg,y,tW,6.5,'F');
+    sT(negro); doc.setFontSize(7); doc.setFont('helvetica','normal');
+    doc.text(m.region,                            mg+4,                        y+4.5);
+    doc.text(fmtTon(m.tonMin,m.tonMax),           mg+cols[1]+(tW*0.18/2),     y+4.5, {align:'center'});
+    doc.text('$'+m.min.toFixed(2),                mg+cols[2]+(tW*0.15/2),     y+4.5, {align:'center'});
+    doc.text('$'+m.max.toFixed(2),                mg+cols[3]+(tW*0.15/2),     y+4.5, {align:'center'});
+    doc.text('$'+avg,                             mg+cols[4]+(tW*0.18/2),     y+4.5, {align:'center'});
+    y+=6.5;
+  });
+  y+=4;
+
+  // ── Pie ──
+  sT(gris1); doc.setFontSize(6.5); doc.setFont('helvetica','italic');
+  doc.text('Últimos datos obtenidos, oct–dic 2025', mg, y);
+  doc.setFont('helvetica','normal');
+  doc.text('Generado: '+fechaHoy(), W-mg, y, {align:'right'});
+
+  doc.save('costo_resina_PET_'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+
+(function(){ buildTabla(); buildSelect(); calc(); })();
+</script>
+</body>
+</html>
